@@ -5,49 +5,49 @@ namespace AdventOfCode2026.Days
     internal class Day04(bool isTest) : DayBase(4, isTest)
     {
         private const char WILDCARD_CHAR = '?';
+        private const string NEW_LINE = "\r\n";
 
         public override string Part1() => GetResult(isPart2: false);
         public override string Part2() => GetResult(isPart2: true);
 
         private string GetResult(bool isPart2)
         {
-            var rawInput = GetInput();
-            string[] input;
-            input = isPart2
-                ? [rawInput.Replace("\r\n", "")]
-                : [..rawInput.Split("\r\n")];
+            string[] input = isPart2
+                ? [GetInput().Replace(NEW_LINE, "")] // singleton array with all lines concat'd
+                : [.. GetInput().Split(NEW_LINE)]; // treat each line individually
 
             var result = 0;
 
-            foreach (var barcodeOutput in input)
+            foreach (var barcode in input)
             {
-                for (var instructionLength = 1; instructionLength <= barcodeOutput.Length; instructionLength++)
+                for (var instructionLength = 1; instructionLength <= barcode.Length; instructionLength++)
                 {
-                    var modGroupToCurrentChar = Enumerable
+                    var modRemainderToChar = Enumerable
                         .Repeat((char?)null, instructionLength)
                         .ToList();
-                    var isValidInstruction = true;
+                    var isValid = true;
 
-                    for (var barcodeIndex = 0; barcodeIndex < barcodeOutput.Length; barcodeIndex++)
+                    for (var barcodeIndex = 0; barcodeIndex < barcode.Length; barcodeIndex++)
                     {
-                        var barcodeChar = barcodeOutput[barcodeIndex];
+                        var barcodeChar = barcode[barcodeIndex];
                         if (barcodeChar == WILDCARD_CHAR)
                             continue;
 
-                        var modGroup = barcodeIndex % instructionLength;
-                        var currentCharForModGroup = modGroupToCurrentChar[modGroup];
+                        var remainder = barcodeIndex % instructionLength;
+                        var prevCharForRemainder = modRemainderToChar[remainder];
 
-                        if (currentCharForModGroup != null && barcodeChar != currentCharForModGroup)
+                        if (prevCharForRemainder != null
+                            && barcodeChar != prevCharForRemainder)
                         {
-                            isValidInstruction = false;
+                            isValid = false;
                             break;
                         }
 
-                        if (currentCharForModGroup == null)
-                            modGroupToCurrentChar[modGroup] = barcodeChar;
+                        if (prevCharForRemainder == null)
+                            modRemainderToChar[remainder] = barcodeChar;
                     }
 
-                    if (isValidInstruction)
+                    if (isValid)
                     {
                         result += instructionLength;
                         break;
