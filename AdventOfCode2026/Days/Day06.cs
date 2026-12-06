@@ -10,38 +10,13 @@ namespace AdventOfCode2026.Days
 
         public override string Part1()
         {
-            var input = GetNodeIdToNeighbours();
-
-            var nodes = input
-                .Keys
-                .ToDictionary(
-                    x => x, 
-                    x => new Node(Id: x, Neighbours: new HashSet<Node>() ));
-
-            foreach (var inputLine in input)
-            {
-                var id = inputLine.Key;
-                var neighbourIds = inputLine.Value;
-
-                var node = nodes[id];
-                foreach (var neighbourId in neighbourIds)
-                {
-                    if (!nodes.ContainsKey(neighbourId))
-                        nodes[neighbourId] = new Node(Id: neighbourId, Neighbours: new HashSet<Node>());
-                    
-                    var neighbour = nodes[neighbourId];
-
-                    node.Neighbours.Add(neighbour);
-                    neighbour.Neighbours.Add(node);
-                }
-            }
+            var nodes = GetNodeIdToNode();
 
             // Strategy:
             // 1. Find any node with exactly 2 neighbours (a corner).
-            // 2. Keep traversing nodes that have exactly 3 neighbours (edge)
+            // 2. Keep traversing nodes that have <= 3 neighbours (edge)
             // 3. Once you hit a node with exactly 2 neighbours (a corner), calculate how many nodes passed
             // 4. Half the distance, and traverse that distance perpendicular to the other edge
-            // 5. You'll be in the middle
 
             var corner = nodes.First(x => x.Value.Neighbours.Count == 2).Value;
             var currentNode = corner.Neighbours.First(x => x.Neighbours.Count == 3);
@@ -81,9 +56,7 @@ namespace AdventOfCode2026.Days
                 currentNode = nextNode;
             }
 
-            var middleId = currentNode.Id;
-
-            return middleId.ToString();
+            return currentNode.Id.ToString();
         }
 
         public override string Part2()
@@ -92,39 +65,7 @@ namespace AdventOfCode2026.Days
             // 1. Give all nodes arbitrary coords (e.g. (0,0) to first corner, then (0, 1) to first edge etc.)
             // 2. Do maths on the coords of nodes with IDs 1, 2, and 3 coords to find out the transform needed
             // 3. Apply transform to coords on node of ID 2026.
-            var input = GetNodeIdToNeighbours();
-
-            var nodes = input
-                .Keys
-                .ToDictionary(
-                    x => x,
-                    x => new Node(Id: x, Neighbours: new HashSet<Node>()));
-
-            foreach (var inputLine in input)
-            {
-                var id = inputLine.Key;
-                var neighbourIds = inputLine.Value;
-
-                var node = nodes[id];
-                foreach (var neighbourId in neighbourIds)
-                {
-                    if (!nodes.ContainsKey(neighbourId))
-                        nodes[neighbourId] = new Node(Id: neighbourId, Neighbours: new HashSet<Node>());
-
-                    var neighbour = nodes[neighbourId];
-
-                    node.Neighbours.Add(neighbour);
-                    neighbour.Neighbours.Add(node);
-                }
-            }
-
-            // Strategy:
-            // 1. Find any node with exactly 2 neighbours (a corner).
-            // 2. Assign Coords = (0,0) (our origin)
-            // 3. Keep traversing nodes that have <= 3 neighbours,
-            //  and give coords (0,1), (0,2), ... , (0, N)
-            // 4. For each traversed node with coords (x,y), put their neighbour not
-            //  yet with coords with (x+1, y). Repeat.
+            var nodes = GetNodeIdToNode();
 
             var xCoord = 0;
             var yCoord = 0;
@@ -168,16 +109,15 @@ namespace AdventOfCode2026.Days
             }
 
             // Tactic:
-            // Translate all nodes uniformly such that ID2 node gets mapped
+            // Translate all nodes by same amount such that ID2 node gets mapped
             //  to ideal location.
             // Then, consider the vectors 2->1 and 2->3 and attempt to map those
             // to the ideal 2->1 and 2->3 vectors
 
-            var coordsOfId1 = nodes["1"].Coords!.Value; // (27, 4) -> (47, 30)
-            var coordsOfId2 = nodes["2"].Coords!.Value; // (9, 33) -> (29, 59)
-            var coordsOfId3 = nodes["3"].Coords!.Value; // (36, 9) -> (56, 35)
+            var coordsOfId1 = nodes["1"].Coords!.Value;
+            var coordsOfId2 = nodes["2"].Coords!.Value;
+            var coordsOfId3 = nodes["3"].Coords!.Value;
 
-            // translating every vector by this would make ID2 in the correct place
             var translationVector = (
                 ID_2_INTENDED_COORDS.Item1 - coordsOfId2.Item1,
                 ID_2_INTENDED_COORDS.Item2 - coordsOfId2.Item2
@@ -209,6 +149,14 @@ namespace AdventOfCode2026.Days
             //  translate. While a complete code solution would do this step,
             //  I'm going to skip it
 
+            if (vector2To1OldGrid.Item1 != vector2To1NewGrid.Item1
+                || vector2To1OldGrid.Item2 != vector2To1NewGrid.Item2
+                || vector2To3OldGrid.Item1 != vector2To3NewGrid.Item1
+                || vector2To3OldGrid.Item2 != vector2To3NewGrid.Item2)
+            {
+                throw new NotImplementedException("Needs linear transform");
+            }
+
             var coordsOfId2026 = nodes["2026"].Coords;
             var result = (
                 coordsOfId2026?.Item1 + translationVector.Item1,
@@ -218,6 +166,37 @@ namespace AdventOfCode2026.Days
             return $"{result.Item1},{result.Item2}";
         }
 
+        private Dictionary<string, Node> GetNodeIdToNode()
+        {
+            var input = GetNodeIdToNeighbourIds();
+
+            var nodes = input
+                .Keys
+                .ToDictionary(
+                    x => x,
+                    x => new Node(Id: x, Neighbours: new HashSet<Node>()));
+
+            foreach (var inputLine in input)
+            {
+                var id = inputLine.Key;
+                var neighbourIds = inputLine.Value;
+
+                var node = nodes[id];
+                foreach (var neighbourId in neighbourIds)
+                {
+                    if (!nodes.ContainsKey(neighbourId))
+                        nodes[neighbourId] = new Node(Id: neighbourId, Neighbours: new HashSet<Node>());
+
+                    var neighbour = nodes[neighbourId];
+
+                    node.Neighbours.Add(neighbour);
+                    neighbour.Neighbours.Add(node);
+                }
+            }
+
+            return nodes;
+        }
+
         private class Node(string Id, ISet<Node> Neighbours, (int, int)? Coords = null)
         {
             public string Id { get; set; } = Id;
@@ -225,7 +204,7 @@ namespace AdventOfCode2026.Days
             public (int, int)? Coords { get; set; } = Coords;
         }
 
-        private Dictionary<string, string[]> GetNodeIdToNeighbours()
+        private Dictionary<string, string[]> GetNodeIdToNeighbourIds()
             => FileInputAssistant
                 .GetStringArrayFromFile(TextInputFilePath)
                 .ToDictionary(
