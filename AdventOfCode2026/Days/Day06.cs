@@ -11,32 +11,13 @@ namespace AdventOfCode2026.Days
         public override string Part1()
         {
             var nodes = GetNodeIdToNode();
+            var nodesFromAnEdge = GetSequentialNodesOfAnEdge(nodes);
 
-            // Strategy:
-            // 1. Find any node with exactly 2 neighbours (a corner).
-            // 2. Keep traversing nodes that have <= 3 neighbours (edge)
-            // 3. Once you hit a node with exactly 2 neighbours (a corner), calculate how many nodes passed
-            // 4. Half the distance, and traverse that distance perpendicular to the other edge
+            // Half the distance, and traverse that distance perpendicular to the edge
+            var halfGridDistance = (nodesFromAnEdge.Count - 1) / 2;
 
-            var corner = nodes.First(x => x.Value.Neighbours.Count == 2).Value;
-            var currentNode = corner.Neighbours.First(x => x.Neighbours.Count == 3);
-            var visitedNodes = new List<Node> { corner, currentNode };
-
-            while (currentNode.Neighbours.Count > 2)
-            {
-                var nextNode = currentNode.Neighbours
-                    .Where(x => x.Neighbours.Count <= 3)
-                    .Where(x => !visitedNodes.Contains(x))
-                    .Single();
-
-                visitedNodes.Add(nextNode);
-                currentNode = nextNode;
-            }
-
-            var halfGridDistance = (visitedNodes.Count - 1) / 2;
-
-            var nodeAtEdgeMidpoint = visitedNodes[halfGridDistance];
-            currentNode = nodeAtEdgeMidpoint.Neighbours.Single(x => x.Neighbours.Count == 4);
+            var nodeAtEdgeMidpoint = nodesFromAnEdge[halfGridDistance];
+            var currentNode = nodeAtEdgeMidpoint.Neighbours.Single(x => x.Neighbours.Count == 4);
             var previousNeighbours = nodeAtEdgeMidpoint.Neighbours;
 
             for (var i = 0; i < halfGridDistance - 1; i++)
@@ -67,45 +48,29 @@ namespace AdventOfCode2026.Days
             // 3. Apply transform to coords on node of ID 2026.
             var nodes = GetNodeIdToNode();
 
+            // First row
+            var rowNodes = GetSequentialNodesOfAnEdge(nodes);
             var xCoord = 0;
             var yCoord = 0;
 
-            // First row
-            var corner = nodes.First(x => x.Value.Neighbours.Count == 2).Value;
-            corner.Coords = (xCoord++, yCoord);
-
-            var currentNode = corner.Neighbours.First(x => x.Neighbours.Count == 3);
-            currentNode.Coords = (xCoord++, yCoord);
-            var visitedNodes = new List<Node> { corner, currentNode };
-
-            while (currentNode.Neighbours.Count > 2)
-            {
-                var nextNode = currentNode.Neighbours
-                    .Where(x => x.Neighbours.Count <= 3)
-                    .Where(x => !visitedNodes.Contains(x))
-                    .Single();
-
-                nextNode.Coords = (xCoord++, yCoord);
-
-                visitedNodes.Add(nextNode);
-                currentNode = nextNode;
-            }
+            foreach (var node in rowNodes)
+                node.Coords = (xCoord++, yCoord);
 
             // Remaining rows
-            while (visitedNodes.Count > 0)
+            while (rowNodes.Count > 0)
             {
                 xCoord = 0;
                 yCoord++;
-                var neighboursOfVisitedNodesYetToHaveCoords = visitedNodes
+                var neighboursToUpdate = rowNodes
                     .SelectMany(x => x
                         .Neighbours
                         .Where(y => y.Coords == null))
                     .ToList();
 
-                foreach (var neighbour in neighboursOfVisitedNodesYetToHaveCoords)
+                foreach (var neighbour in neighboursToUpdate)
                     neighbour.Coords = (xCoord++, yCoord);
 
-                visitedNodes = neighboursOfVisitedNodesYetToHaveCoords;
+                rowNodes = neighboursToUpdate;
             }
 
             // Tactic:
@@ -164,6 +129,30 @@ namespace AdventOfCode2026.Days
             );
 
             return $"{result.Item1},{result.Item2}";
+        }
+
+        private static List<Node> GetSequentialNodesOfAnEdge(Dictionary<string, Node> nodeIdToNode)
+        {
+            // Strategy:
+            // 1. Find any node with exactly 2 neighbours (a corner).
+            // 2. Keep traversing nodes that have <= 3 neighbours (edge)
+
+            var corner = nodeIdToNode.First(x => x.Value.Neighbours.Count == 2).Value;
+            var currentNode = corner.Neighbours.First(x => x.Neighbours.Count == 3);
+            var visitedNodes = new List<Node> { corner, currentNode };
+
+            while (currentNode.Neighbours.Count > 2)
+            {
+                var nextNode = currentNode.Neighbours
+                    .Where(x => x.Neighbours.Count <= 3)
+                    .Where(x => !visitedNodes.Contains(x))
+                    .Single();
+
+                visitedNodes.Add(nextNode);
+                currentNode = nextNode;
+            }
+
+            return visitedNodes;
         }
 
         private Dictionary<string, Node> GetNodeIdToNode()
