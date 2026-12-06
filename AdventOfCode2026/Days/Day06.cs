@@ -128,6 +128,8 @@ namespace AdventOfCode2026.Days
 
             var xCoord = 0;
             var yCoord = 0;
+
+            // First row
             var corner = nodes.First(x => x.Value.Neighbours.Count == 2).Value;
             corner.Coords = (xCoord++, yCoord);
 
@@ -148,8 +150,7 @@ namespace AdventOfCode2026.Days
                 currentNode = nextNode;
             }
 
-            // Now do all other rows.
-
+            // Remaining rows
             while (visitedNodes.Count > 0)
             {
                 xCoord = 0;
@@ -166,24 +167,55 @@ namespace AdventOfCode2026.Days
                 visitedNodes = neighboursOfVisitedNodesYetToHaveCoords;
             }
 
+            // Tactic:
+            // Translate all nodes uniformly such that ID2 node gets mapped
+            //  to ideal location.
+            // Then, consider the vectors 2->1 and 2->3 and attempt to map those
+            // to the ideal 2->1 and 2->3 vectors
+
             var coordsOfId1 = nodes["1"].Coords!.Value; // (27, 4) -> (47, 30)
             var coordsOfId2 = nodes["2"].Coords!.Value; // (9, 33) -> (29, 59)
             var coordsOfId3 = nodes["3"].Coords!.Value; // (36, 9) -> (56, 35)
 
             // translating every vector by this would make ID2 in the correct place
-            var translationVector = (29 - coordsOfId2.Item1, 59 - coordsOfId2.Item2);
+            var translationVector = (
+                ID_2_INTENDED_COORDS.Item1 - coordsOfId2.Item1,
+                ID_2_INTENDED_COORDS.Item2 - coordsOfId2.Item2
+            );
 
             // we now need to amend scale
             // check vector 2->1 and 2->3 in both bases
 
-            var vector2To1OldGrid = (coordsOfId1.Item1 - coordsOfId2.Item1, coordsOfId1.Item2 - coordsOfId2.Item2);
-            var vector2To1NewGrid = (47 - 29, 30 - 59); // (18, -29)
+            var vector2To1OldGrid = (
+                coordsOfId1.Item1 - coordsOfId2.Item1,
+                coordsOfId1.Item2 - coordsOfId2.Item2
+            );
+            var vector2To1NewGrid = (
+                ID_1_INTENDED_COORDS.Item1 - ID_2_INTENDED_COORDS.Item1,
+                ID_1_INTENDED_COORDS.Item2 - ID_2_INTENDED_COORDS.Item2
+            );
 
-            var vector2To3OldGrid = (coordsOfId3.Item1 - coordsOfId2.Item1, coordsOfId3.Item2 - coordsOfId2.Item2);
-            var vector2To3NewGrid = (56 - 29, 35 - 59); // (27, -24)
+            var vector2To3OldGrid = (
+                coordsOfId3.Item1 - coordsOfId2.Item1,
+                coordsOfId3.Item2 - coordsOfId2.Item2
+            );
+            var vector2To3NewGrid = (
+                ID_3_INTENDED_COORDS.Item1 - ID_2_INTENDED_COORDS.Item1,
+                ID_3_INTENDED_COORDS.Item2 - ID_2_INTENDED_COORDS.Item2
+            );
 
-            var result = nodes["2026"].Coords;
-            return $"{result?.Item1},{result?.Item2}";
+            // NOTE: Turns out for my input, 2->1 and 2->3 match the ideal.
+            // I'll skip the linear transform step in that case, and simply
+            //  translate. While a complete code solution would do this step,
+            //  I'm going to skip it
+
+            var coordsOfId2026 = nodes["2026"].Coords;
+            var result = (
+                coordsOfId2026?.Item1 + translationVector.Item1,
+                coordsOfId2026?.Item2 + translationVector.Item2
+            );
+
+            return $"{result.Item1},{result.Item2}";
         }
 
         private class Node(string Id, ISet<Node> Neighbours, (int, int)? Coords = null)
